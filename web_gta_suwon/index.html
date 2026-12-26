@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='23' text-anchor='middle' font-size='20' font-weight='900' fill='%23facc15'>H</text></svg>" />
+<title>GTA: SUWON × 한봄고등학교 100% 3D Open World</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #070b14; font-family: 'Noto Sans KR', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; color: #f8fafc; }
+  #canvas-wrap { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* GTA Loading Overlay */
+  #loader {
+    position: fixed; inset: 0; z-index: 100;
+    background: radial-gradient(circle at 20% 20%, #162447 0%, #070b14 68%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    transition: opacity 0.55s ease;
+  }
+  #loader.hidden { opacity: 0; pointer-events: none; }
+  .gta-logo {
+    font-size: clamp(32px, 5vw, 58px); font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+    background: linear-gradient(135deg, #facc15 0%, #fb923c 45%, #38bdf8 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 10px 40px rgba(250, 204, 21, 0.25);
+  }
+  .gta-sub { font-size: 15px; color: #cbd5e1; letter-spacing: 0.14em; text-transform: uppercase; }
+  .bar-outer { width: min(440px, 84vw); height: 8px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+  .bar-inner { height: 100%; width: 0%; background: linear-gradient(90deg, #facc15, #38bdf8); transition: width 0.2s ease; }
+  #loader-status { font-size: 13px; color: #94a3b8; font-family: monospace; }
+
+  /* GTA Top-Right Status Cluster */
+  #hud-top-right {
+    position: fixed; top: 16px; right: 18px; z-index: 20;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    pointer-events: none;
+  }
+  .gta-pill {
+    background: rgba(7, 11, 20, 0.78); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    padding: 8px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  #zone-title { font-size: 20px; font-weight: 800; color: #facc15; letter-spacing: 0.02em; text-align: right; }
+  #zone-sub { font-size: 12px; color: #cbd5e1; text-align: right; margin-top: 2px; }
+  .stats-row { display: flex; gap: 8px; align-items: center; }
+  .stat-badge {
+    background: rgba(7, 11, 20, 0.82); border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stat-badge .val { color: #38bdf8; font-variant-numeric: tabular-nums; font-size: 14px; }
+  #speed-val { color: #facc15; font-size: 18px; font-weight: 900; }
+
+  /* Top-Left Mode & Time Toolbar */
+  #hud-top-left {
+    position: fixed; top: 16px; left: 18px; z-index: 25;
+    display: flex; flex-wrap: wrap; gap: 8px; max-width: 62vw;
+  }
+  .btn {
+    background: rgba(10, 15, 28, 0.84); backdrop-filter: blur(10px);
+    color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 9px;
+    padding: 8px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .btn:hover { background: rgba(30, 41, 59, 0.95); border-color: #38bdf8; color: #fff; }
+  .btn.active { background: linear-gradient(135deg, #eab308, #f97316); color: #090d16; border-color: #fde047; }
+
+  /* GPS Teleport Drawer */
+  #teleport-panel {
+    position: fixed; top: 64px; left: 18px; z-index: 25;
+    width: 300px; max-height: calc(100vh - 280px); overflow-y: auto;
+    background: rgba(7, 11, 20, 0.86); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 12px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    transition: transform 0.22s ease, opacity 0.22s ease;
+  }
+  #teleport-panel.collapsed { transform: translateX(-330px); opacity: 0; pointer-events: none; }
+  .tp-section { font-size: 11px; font-weight: 800; color: #94a3b8; letter-spacing: 0.08em; margin: 10px 0 6px; text-transform: uppercase; }
+  .tp-section:first-child { margin-top: 0; }
+  .tp-grid { display: grid; grid-template-columns: 1fr; gap: 5px; }
+  .tp-btn {
+    text-align: left; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+    color: #f1f5f9; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .tp-btn:hover { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; }
+  .tp-btn .tag { font-size: 10px; color: #facc15; opacity: 0.9; }
+
+  /* Bottom-Left GTA Radar Minimap */
+  #minimap-wrap {
+    position: fixed; bottom: 18px; left: 18px; z-index: 20;
+    width: 196px; height: 196px; border-radius: 50%;
+    border: 3px solid rgba(250, 204, 21, 0.85);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65), inset 0 0 24px rgba(0,0,0,0.6);
+    overflow: hidden; background: #0c1424;
+  }
+  #minimap { width: 100%; height: 100%; display: block; }
+  #minimap-north {
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; font-weight: 900; color: #facc15; background: rgba(0,0,0,0.7);
+    padding: 1px 5px; border-radius: 4px; pointer-events: none;
+  }
+
+  /* Bottom-Right Controls Cheatsheet */
+  #controls-help {
+    position: fixed; bottom: 18px; right: 18px; z-index: 20;
+    background: rgba(7, 11, 20, 0.78); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    padding: 10px 14px; font-size: 11.5px; color: #cbd5e1; line-height: 1.6;
+  }
+  kbd {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 4px; padding: 1px 5px; font-size: 10.5px; color: #fff; font-weight: 700;
+  }
+
+  /* Center Reticle & Discovery Toast */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; width: 8px; height: 8px;
+    margin: -4px 0 0 -4px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.75);
+    pointer-events: none; z-index: 15; display: none;
+  }
+  #toast {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%) translateY(-16px);
+    z-index: 40; opacity: 0; pointer-events: none;
+    background: linear-gradient(135deg, rgba(234,179,8,0.95), rgba(249,115,22,0.95));
+    color: #090d16; font-weight: 900; font-size: 14px; padding: 9px 20px; border-radius: 99px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45); transition: all 0.3s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="crosshair"></div>
+<div id="toast"></div>
+
+<div id="loader">
+  <div class="gta-logo">GTA: SUWON × HANBOM</div>
+  <div class="gta-sub">경기도 수원시 4개구 38,036동 · 한봄고등학교 내·외부 100% 3D 오픈월드</div>
+  <div class="bar-outer"><div class="bar-inner" id="load-bar"></div></div>
+  <div id="loader-status">Initializing Blender GLB &amp; Suwon GIS engine...</div>
+</div>
+
+<div id="hud-top-left">
+  <button class="btn active" id="btn-mode-drive">🚗 DRIVE [F]</button>
+  <button class="btn" id="btn-mode-walk">🚶 WALK [F]</button>
+  <button class="btn" id="btn-mode-fly">🚁 FLY [G]</button>
+  <button class="btn" id="btn-time">☀️ 오후</button>
+  <button class="btn" id="btn-toggle-tp">📍 GPS 텔레포트 [M]</button>
+  <button class="btn" id="btn-floor">🏢 층 이동: 1F</button>
+  <a class="btn" href="/devlog" style="text-decoration:none;">📖 개발기 · 24장 렌더</a>
+</div>
+
+<div id="teleport-panel">
+  <div class="tp-section">🏫 한봄고등학교 (내·외부 100% BIM)</div>
+  <div class="tp-grid" id="tp-hanbom"></div>
+  <div class="tp-section">🌆 수원특례시 4개구 랜드마크</div>
+  <div class="tp-grid" id="tp-suwon"></div>
+</div>
+
+<div id="hud-top-right">
+  <div class="gta-pill">
+    <div id="zone-title">한봄고등학교 (권선구 탑동)</div>
+    <div id="zone-sub">경기도 수원시 권선구 호매실로 46-93 · 100% BIM</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-badge">SPEED <span id="speed-val">0</span> km/h</div>
+    <div class="stat-badge">ALT <span class="val" id="alt-val">0</span> m</div>
+    <div class="stat-badge">FPS <span class="val" id="fps-val">60</span></div>
+    <div class="stat-badge">★ <span class="val" id="disc-val">1/16</span></div>
+  </div>
+</div>
+
+<div id="minimap-wrap">
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div id="minimap-north">N</div>
+</div>
+
+<div id="controls-help">
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동/주행 · <kbd>Shift</kbd> 터보/달리기 · <kbd>Space</kbd> 드리프트/상승</div>
+  <div><kbd>드래그</kbd> 또는 <kbd>화면클릭</kbd> 시점회전 · <kbd>F</kbd> 승차/하차 · <kbd>G</kbd> 헬기비행 · <kbd>1</kbd>~<kbd>5</kbd> 한봄고 층이동</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+
+// Campus frame helper (matches Blender's exact 9.957 deg azimuth)
+const CAMPUS_OX = 4.595, CAMPUS_OY = 19.875;
+const AZ = 9.957 * Math.PI / 180;
+const COSA = Math.cos(AZ), SINA = Math.sin(AZ);
+function campusUVZToThree(u, v, z) {
+  const bx = CAMPUS_OX + u * COSA - v * SINA;
+  const by = CAMPUS_OY + u * SINA + v * COSA;
+  return new THREE.Vector3(bx, z, -by);
+}
+
+// =========================================================================
+// 1. RENDERER, SCENE, SKY & LIGHTING
+// =========================================================================
+const container = document.getElementById('canvas-wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x88b8e6);
+scene.fog = new THREE.FogExp2(0x9bc4e8, 0.00014);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.12, 26000);
+
+const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b4252, 0.85);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.2);
+sunLight.position.set(220, 320, 180);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 900;
+const sc = 160;
+sunLight.shadow.camera.left = -sc; sunLight.shadow.camera.right = sc;
+sunLight.shadow.camera.top = sc; sunLight.shadow.camera.bottom = -sc;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// Warm interior ambient helper lamp that smoothly follows player indoors
+const indoorLight = new THREE.PointLight(0xfff6e5, 1.4, 28, 1.4);
+scene.add(indoorLight);
+
+// =========================================================================
+// 2. WORLD DATA & REAL-TIME DEM HEIGHT SAMPLER
+// =========================================================================
+let demData = null;
+let roadPolylines = [];
+let aiVehicles = [];
+
+function sampleGroundY(tx, tz) {
+  // Blender (bx, by) = (tx, -tz)
+  const bx = tx, by = -tz;
+  if (Math.abs(bx) < 82 && Math.abs(by) < 70) return 0.0; // Hanbom campus flat pad
+  if (!demData) return 0.0;
+  const { nx, ny, minX, maxX, minY, maxY, heights } = demData;
+  const fx = (bx - minX) / (maxX - minX) * (nx - 1);
+  const fy = (by - minY) / (maxY - minY) * (ny - 1);
+  if (fx < 0 || fx >= nx - 1 || fy < 0 || fy >= ny - 1) return 0.0;
+  const ix = Math.floor(fx), iy = Math.floor(fy);
+  const ux = fx - ix, uy = fy - iy;
+  const h00 = heights[iy * nx + ix];
+  const h10 = heights[iy * nx + ix + 1];
+  const h01 = heights[(iy + 1) * nx + ix];
+  const h11 = heights[(iy + 1) * nx + ix + 1];
+  return (h00 * (1 - ux) + h10 * ux) * (1 - uy) + (h01 * (1 - ux) + h11 * ux) * uy;
+}
+
+// =========================================================================
+// 3. BUILD PLAYER GTA SPORTS CAR (RED SUPERCAR) & AI TRAFFIC
+// =========================================================================
+function createCarMesh(bodyHex, isBus = false, isPolice = false) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.22, metalness: 0.45 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.1, metalness: 0.7 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+  if (isBus) {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.7, 10.6), bodyMat);
+    body.position.y = 1.75; body.castShadow = true; g.add(body);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(2.54, 1.15, 9.8), glassMat);
+    win.position.y = 2.15; g.add(win);
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.25, 0.1), headMat);
+    hl.position.set(0, 0.85, -5.32); g.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.3, 0.1), tailMat);
+    tl.position.set(0, 0.95, 5.32); g.add(tl);
+  } else {
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.68, 4.55), bodyMat);
+    lower.position.y = 0.56; lower.castShadow = true; g.add(lower);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.52, 2.2), glassMat);
+    cabin.position.set(0, 1.10, 0.25); cabin.castShadow = true; g.add(cabin);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.08, 1.7), bodyMat);
+    roof.position.set(0, 1.38, 0.28); g.add(roof);
+    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.10, 0.28), wheelMat);
+    spoiler.position.set(0, 1.04, 2.08); g.add(spoiler);
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.18, 0.08), headMat);
+    hl.position.set(0, 0.65, -2.28); g.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.16, 0.08), tailMat);
+    tl.position.set(0, 0.68, 2.28); g.add(tl);
+    if (isPolice) {
+      const lb1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.24), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      lb1.position.set(-0.26, 1.48, 0.1); g.add(lb1);
+      const lb2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.24), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+      lb2.position.set(0.26, 1.48, 0.1); g.add(lb2);
+    }
+    for (const wx of [-0.94, 0.94]) {
+      for (const wz of [-1.42, 1.42]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.26, 12), wheelMat);
+        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.35, wz); g.add(w);
+      }
+    }
+  }
+  return g;
+}
+
+const playerCar = createCarMesh(0xdc2626, false, false);
+const carHeadlightL = new THREE.SpotLight(0xfffbeb, 0, 55, Math.PI / 5, 0.4);
+carHeadlightL.position.set(-0.65, 0.75, -2.2);
+carHeadlightL.target.position.set(-0.65, 0.2, -20);
+playerCar.add(carHeadlightL, carHeadlightL.target);
+const carHeadlightR = new THREE.SpotLight(0xfffbeb, 0, 55, Math.PI / 5, 0.4);
+carHeadlightR.position.set(0.65, 0.75, -2.2);
+carHeadlightR.target.position.set(0.65, 0.2, -20);
+playerCar.add(carHeadlightR, carHeadlightR.target);
+
+// Spawn player sports car right at Hanbom High School Main Gate plaza!
+const spawnPos = campusUVZToThree(31.5, -59.5, 0.02);
+playerCar.position.copy(spawnPos);
+playerCar.rotation.y = AZ;
+scene.add(playerCar);
+
+// =========================================================================
+// 4. ASYNC ASSET LOADING PIPELINE
+// =========================================================================
+const setProgress = (pct, msg) => {
+  document.getElementById('load-bar').style.width = `${pct}%`;
+  document.getElementById('loader-status').textContent = msg;
+};
+
+async function loadWorld() {
+  const gltfLoader = new GLTFLoader();
+
+  setProgress(12, 'Loading Zoom-14 Real Suwon DEM Terrain (15.8km × 15.0km)...');
+  demData = await (await fetch('./assets/suwon_dem_web.json')).json();
+  buildDemTerrain(demData);
+
+  setProgress(28, 'Loading 38,036 Real Suwon Buildings (4 Districts InstancedMesh)...');
+  const bldgBuf = await (await fetch('./assets/suwon_buildings_38k.bin')).arrayBuffer();
+  buildSuwonBuildingsInstanced(new Float32Array(bldgBuf));
+
+  setProgress(45, 'Loading Suwon Road Network (2,037 Arterials & Local Roads) + Water...');
+  roadPolylines = await (await fetch('./assets/suwon_roads_web.json')).json();
+  buildRoadsMesh(roadPolylines);
+  const waterData = await (await fetch('./assets/suwon_water_web.json')).json();
+  buildWaterMeshes(waterData);
+  spawnAITraffic(roadPolylines);
+
+  async function loadGLBWithRetry(url, required = true) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buf = await res.arrayBuffer();
+        return await new Promise((resolve, reject) => gltfLoader.parse(buf, '', resolve, reject));
+      } catch (err) {
+        if (attempt === 3) {
+          if (required) throw err;
+          console.warn('Optional GLB skipped:', url, err);
+          return null;
+        }
+        await new Promise((r) => setTimeout(r, 300 * attempt));
+      }
+    }
+  }
+
+  setProgress(66, 'Loading Blender 100% BIM: Hanbom High School (한봄고등학교 전층 내·외부)...');
+  const hbGltf = await loadGLBWithRetry('./assets/hanbom_high_school_complete.glb', true);
+  if (hbGltf) {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpuStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+    const isSoftGPU = /SwiftShader|llvmpipe|Software/i.test(gpuStr);
+    if (isSoftGPU) {
+      renderer.shadowMap.enabled = false;
+      renderer.setPixelRatio(1.0);
+    }
+    hbGltf.scene.traverse((o) => {
+      if (o.isMesh) {
+        const isMajor = /Structure|Arena|Cafeteria|Grounds/i.test(o.name || '');
+        o.castShadow = !isSoftGPU && isMajor;
+        o.receiveShadow = !isSoftGPU && isMajor;
+      }
+    });
+    scene.add(hbGltf.scene);
+  }
+
+  setProgress(88, 'Loading Blender Custom Suwon Landmarks (수원화성 · 빅버드 · 광교 · 삼성)...');
+  const lmGltf = await loadGLBWithRetry('./assets/suwon_landmarks.glb', false);
+  if (lmGltf) scene.add(lmGltf.scene);
+
+  setProgress(100, 'Welcome to GTA: SUWON × HANBOM HIGH SCHOOL!');
+  setTimeout(() => {
+    const ld = document.getElementById('loader');
+    ld.classList.add('hidden');
+    setTimeout(() => { ld.style.display = 'none'; }, 600);
+  }, 300);
+  showToast('🏫 한봄고등학교 정문 도착! [WASD] 주행 · [F] 하차해 교내 전층 탐험');
+}
+
+function buildDemTerrain(d) {
+  const { nx, ny, minX, maxX, minY, maxY, heights } = d;
+  const geom = new THREE.BufferGeometry();
+  const pos = new Float32Array(nx * ny * 3);
+  const col = new Float32Array(nx * ny * 3);
+  for (let iy = 0; iy < ny; iy++) {
+    const by = minY + (maxY - minY) * iy / (ny - 1);
+    for (let ix = 0; ix < nx; ix++) {
+      const bx = minX + (maxX - minX) * ix / (nx - 1);
+      const idx = iy * nx + ix;
+      const h = heights[idx];
+      pos[idx * 3] = bx;
+      pos[idx * 3 + 1] = h;
+      pos[idx * 3 + 2] = -by;
+      // Altitude-based natural Korean landscape coloring
+      if (h > 68) { col[idx * 3] = 0.14; col[idx * 3 + 1] = 0.30; col[idx * 3 + 2] = 0.14; }
+      else if (h > 22) { col[idx * 3] = 0.24; col[idx * 3 + 1] = 0.40; col[idx * 3 + 2] = 0.20; }
+      else { col[idx * 3] = 0.32; col[idx * 3 + 1] = 0.34; col[idx * 3 + 2] = 0.36; }
+    }
+  }
+  const indices = [];
+  for (let iy = 0; iy < ny - 1; iy++) {
+    for (let ix = 0; ix < nx - 1; ix++) {
+      const a = iy * nx + ix, b = a + 1, c = a + nx, e = c + 1;
+      indices.push(a, b, e, a, e, c);
+    }
+  }
+  geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geom.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.02 });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+function buildSuwonBuildingsInstanced(arr) {
+  const n = arr.length / 8;
+  const buckets = [[], [], [], [], []];
+  for (let i = 0; i < n; i++) {
+    const cid = Math.min(4, Math.max(0, Math.round(arr[i * 8 + 7])));
+    buckets[cid].push(i);
+  }
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const mats = [
+    new THREE.MeshStandardMaterial({ color: 0xd9d6ce, roughness: 0.72 }), // 0 Apartments
+    new THREE.MeshStandardMaterial({ color: 0x4b7794, roughness: 0.25, metalness: 0.38 }), // 1 Commercial Glass
+    new THREE.MeshStandardMaterial({ color: 0xb6866e, roughness: 0.80 }), // 2 Residential Brick
+    new THREE.MeshStandardMaterial({ color: 0xded8cc, roughness: 0.65 }), // 3 School/Public
+    new THREE.MeshStandardMaterial({ color: 0x9aa4b0, roughness: 0.55, metalness: 0.25 }), // 4 Industrial
+  ];
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+
+  buckets.forEach((idxs, cat) => {
+    if (!idxs.length) return;
+    const im = new THREE.InstancedMesh(boxGeo, mats[cat], idxs.length);
+    im.frustumCulled = false;
+    for (let k = 0; k < idxs.length; k++) {
+      const o = idxs[k] * 8;
+      const cx = arr[o], cy = arr[o + 1], bz = arr[o + 2];
+      const bw = arr[o + 3], bd = arr[o + 4], bh = arr[o + 5], yaw = arr[o + 6];
+      const totalH = bh + 3.0;
+      dummy.position.set(cx, bz - 3.0 + totalH * 0.5, -cy);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(bw, totalH, bd);
+      dummy.updateMatrix();
+      im.setMatrixAt(k, dummy.matrix);
+      const shade = 0.86 + ((k * 37) % 28) * 0.008;
+      col.setRGB(shade, shade, shade);
+      im.setColorAt(k, col);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    scene.add(im);
+  });
+}
+
+function buildRoadsMesh(roads) {
+  const pos = [];
+  for (const r of roads) {
+    const pts = r.p;
+    const hw = (r.w || 8) * 0.5;
+    const lift = r.c ? 0.28 : 0.16;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0, z0] = pts[i], [x1, y1, z1] = pts[i + 1];
+      if (Math.abs(0.5 * (x0 + x1)) < 72 && Math.abs(0.5 * (y0 + y1)) < 62) continue;
+      const dx = x1 - x0, dy = y1 - y0;
+      const L = Math.hypot(dx, dy);
+      if (L < 0.5) continue;
+      const nx = -dy / L * hw, ny = dx / L * hw;
+      const a0 = [x0 - nx, z0 + lift, -(y0 - ny)];
+      const a1 = [x0 + nx, z0 + lift, -(y0 + ny)];
+      const b1 = [x1 + nx, z1 + lift, -(y1 + ny)];
+      const b0 = [x1 - nx, z1 + lift, -(y1 - ny)];
+      pos.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x252830, roughness: 0.9, side: THREE.DoubleSide });
+  scene.add(new THREE.Mesh(geo, mat));
+}
+
+function buildWaterMeshes(water) {
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d6a96, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
+  // Rivers
+  const rpos = [];
+  for (const rv of water.rivers) {
+    const hw = Math.max(3, (rv.w || 10) * 0.5);
+    for (let i = 0; i < rv.p.length - 1; i++) {
+      const [x0, y0, z0] = rv.p[i], [x1, y1, z1] = rv.p[i + 1];
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+      if (L < 0.5) continue;
+      const nx = -dy / L * hw, ny = dx / L * hw;
+      rpos.push(x0 - nx, z0 + 0.35, -(y0 - ny), x0 + nx, z0 + 0.35, -(y0 + ny), x1 + nx, z1 + 0.35, -(y1 + ny),
+                x0 - nx, z0 + 0.35, -(y0 - ny), x1 + nx, z1 + 0.35, -(y1 + ny), x1 - nx, z1 + 0.35, -(y1 - ny));
+    }
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.Float32BufferAttribute(rpos, 3));
+  rg.computeVertexNormals();
+  scene.add(new THREE.Mesh(rg, waterMat));
+
+  // Lakes (Gwanggyo Lake Park, Seoho, Ilwol, Manseokgeo)
+  for (const lk of water.lakes) {
+    if (lk.fp.length < 4) continue;
+    const shape = new THREE.Shape(lk.fp.map(([x, y]) => new THREE.Vector2(x, y)));
+    const lg = new THREE.ShapeGeometry(shape);
+    lg.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(lg, waterMat);
+    m.position.y = lk.z + 0.25;
+    scene.add(m);
+  }
+}
+
+function spawnAITraffic(roads) {
+  const majors = roads.filter((r) => r.c === 1 && r.p.length >= 4);
+  const colors = [0xf8fafc, 0x1e293b, 0x16a34a, 0xdc2626, 0x2563eb, 0x94a3b8];
+  const maxAI = Math.min(90, majors.length);
+  for (let i = 0; i < maxAI; i++) {
+    const rd = majors[Math.floor((i * majors.length) / maxAI)];
+    const isBus = i % 5 === 0;
+    const isPol = i % 11 === 0;
+    const col = isBus ? (i % 10 === 0 ? 0xdc2626 : 0x15803d) : (isPol ? 0x1d4ed8 : colors[i % colors.length]);
+    const mesh = createCarMesh(col, isBus, isPol);
+    scene.add(mesh);
+    aiVehicles.push({
+      mesh,
+      pts: rd.p,
+      seg: 0,
+      t: Math.random(),
+      dir: i % 2 === 0 ? 1 : -1,
+      speed: isBus ? 11 : (14 + (i % 6) * 2.5),
+    });
+  }
+}
+
+// =========================================================================
+// 5. TELEPORT WAYPOINTS & DISCOVERY SYSTEM (16 ICONIC PLACES!)
+// =========================================================================
+const WAYPOINTS = [
+  // Hanbom High School Exterior & Every Key Interior Wing
+  { id: 'hb_gate', group: 'hanbom', name: '한봄고 정문 · 스포츠카', tag: '정문', mode: 'drive', pos: campusUVZToThree(31.5, -59.5, 0.05), yaw: AZ },
+  { id: 'hb_lobby', group: 'hanbom', name: '본관 1층 로비 · 한이봄이', tag: '1F', mode: 'walk', pos: campusUVZToThree(0.0, 2.2, 1.65), yaw: AZ },
+  { id: 'hb_hair', group: 'hanbom', name: '1층 뷰티아트 헤어실습실', tag: '1F', mode: 'walk', pos: campusUVZToThree(24.0, 5.8, 1.65), yaw: AZ - 1.2 },
+  { id: 'hb_2f', group: 'hanbom', name: '2층 1학년 교실 · 복도', tag: '2F', mode: 'walk', pos: campusUVZToThree(-20.0, 5.8, 3.6 + 1.65), yaw: AZ - 1.3 },
+  { id: 'hb_lib', group: 'hanbom', name: '4층 글사랑 북카페 도서실', tag: '4F', mode: 'walk', pos: campusUVZToThree(-29.0, 10.6, 10.8 + 1.65), yaw: AZ },
+  { id: 'hb_505', group: 'hanbom', name: '5층 505호 시각디자인 iMac실', tag: '5F', mode: 'walk', pos: campusUVZToThree(-6.5, 5.8, 14.4 + 1.65), yaw: AZ - 1.3 },
+  { id: 'hb_510', group: 'hanbom', name: '5층 510호 3D프린터 · PLC실', tag: '5F', mode: 'walk', pos: campusUVZToThree(30.4, 5.8, 14.4 + 1.65), yaw: AZ - 1.3 },
+  { id: 'hb_cj', group: 'hanbom', name: '창조관 SMT실습실 · 배구헬스', tag: '창조관', mode: 'walk', pos: campusUVZToThree(31.5, 8.2, 1.65), yaw: AZ - 0.5 },
+  { id: 'hb_gym', group: 'hanbom', name: '한봄체육관 배구 경기장', tag: '체육관', mode: 'walk', pos: campusUVZToThree(-55.0, -47.0, 1.85), yaw: AZ + 0.35 },
+  { id: 'hb_bm', group: 'hanbom', name: '봄마루 급식실 · 필로티주차', tag: '봄마루', mode: 'walk', pos: campusUVZToThree(36.2, -10.5, 4.2 + 1.65), yaw: AZ - 2.3 },
+  // Suwon 4-District City Landmarks
+  { id: 'sw_gwonseon', group: 'suwon', name: '권선구청 · 권선행정타운', tag: '권선구', mode: 'drive', pos: new THREE.Vector3(165, 0.5, 115), yaw: -1.4 },
+  { id: 'sw_station', group: 'suwon', name: '수원역 · 로데오거리', tag: '팔달구', mode: 'drive', pos: new THREE.Vector3(2620, 12, -720), yaw: -1.2 },
+  { id: 'sw_hwaseong', group: 'suwon', name: '수원화성 팔달문 · 행궁', tag: '세계유산', mode: 'fly', pos: new THREE.Vector3(4150, 145, -1820), yaw: 0.25 },
+  { id: 'sw_bigbird', group: 'suwon', name: '수원월드컵경기장 (빅버드)', tag: '팔달구', mode: 'fly', pos: new THREE.Vector3(5750, 190, -2520), yaw: -0.7 },
+  { id: 'sw_gwanggyo', group: 'suwon', name: '광교호수공원 · 경기도청', tag: '영통구', mode: 'fly', pos: new THREE.Vector3(7550, 210, -2420), yaw: -0.7 },
+  { id: 'sw_samsung', group: 'suwon', name: '삼성디지털시티 (영통)', tag: '영통구', mode: 'fly', pos: new THREE.Vector3(6880, 215, 780), yaw: -0.8 },
+];
+
+const discovered = new Set(['hb_gate']);
+const tpHanbom = document.getElementById('tp-hanbom');
+const tpSuwon = document.getElementById('tp-suwon');
+WAYPOINTS.forEach((wp) => {
+  const b = document.createElement('button');
+  b.className = 'tp-btn';
+  b.innerHTML = `<span>${wp.name}</span><span class="tag">${wp.tag}</span>`;
+  b.onclick = () => teleportTo(wp);
+  (wp.group === 'hanbom' ? tpHanbom : tpSuwon).appendChild(b);
+});
+
+// =========================================================================
+// 6. GTA PLAYER, CAR & HELICOPTER PHYSICS + CONTROLS
+// =========================================================================
+let mode = 'drive'; // 'drive' | 'walk' | 'fly'
+const playerPos = spawnPos.clone().add(new THREE.Vector3(0, 1.65, 4));
+let yaw = AZ, pitch = -0.14;
+let carSpeed = 0, carYaw = AZ;
+let currentFloor = 1;
+const keys = {};
+
+function setMode(newMode) {
+  mode = newMode;
+  document.getElementById('btn-mode-drive').classList.toggle('active', mode === 'drive');
+  document.getElementById('btn-mode-walk').classList.toggle('active', mode === 'walk');
+  document.getElementById('btn-mode-fly').classList.toggle('active', mode === 'fly');
+  document.getElementById('crosshair').style.display = mode === 'walk' ? 'block' : 'none';
+  if (mode === 'walk') {
+    playerPos.copy(playerCar.position).add(new THREE.Vector3(2.8, 1.65, 0));
+  } else if (mode === 'drive') {
+    playerCar.position.set(playerPos.x, Math.max(0.02, sampleGroundY(playerPos.x, playerPos.z)), playerPos.z);
+    carYaw = yaw;
+    carSpeed = 0;
+  }
+}
+
+function teleportTo(wp) {
+  discovered.add(wp.id);
+  document.getElementById('disc-val').textContent = `${discovered.size}/${WAYPOINTS.length}`;
+  mode = wp.mode;
+  document.getElementById('btn-mode-drive').classList.toggle('active', mode === 'drive');
+  document.getElementById('btn-mode-walk').classList.toggle('active', mode === 'walk');
+  document.getElementById('btn-mode-fly').classList.toggle('active', mode === 'fly');
+  document.getElementById('crosshair').style.display = mode === 'walk' ? 'block' : 'none';
+
+  const gy = sampleGroundY(wp.pos.x, wp.pos.z);
+  const y = wp.group === 'hanbom' ? wp.pos.y : Math.max(wp.pos.y, gy + (mode === 'drive' ? 0.15 : 85));
+  if (mode === 'drive') {
+    playerCar.position.set(wp.pos.x, y, wp.pos.z);
+    carYaw = wp.yaw; carSpeed = 0;
+    yaw = wp.yaw; pitch = -0.14;
+  } else {
+    playerPos.set(wp.pos.x, y, wp.pos.z);
+    yaw = wp.yaw; pitch = mode === 'fly' ? -0.32 : -0.04;
+  }
+  showToast(`📍 ${wp.name}`);
+}
+
+function jumpHanbomFloor(fl) {
+  currentFloor = fl;
+  document.getElementById('btn-floor').textContent = `🏢 층 이동: ${fl}F`;
+  setMode('walk');
+  playerPos.copy(campusUVZToThree(0.0, 8.65, (fl - 1) * 3.6 + 1.65));
+  yaw = AZ - Math.PI / 2; pitch = 0;
+  showToast(`🏢 한봄고등학교 본관 ${fl}층 복도 이동`);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// Time of day cycle
+const TIMES = [
+  { label: '☀️ 오후', sky: 0x88b8e6, fog: 0x9bc4e8, sun: 0xfff5e4, sunI: 2.2, hemiI: 0.85, pos: [220, 320, 180], headI: 0 },
+  { label: '🌇 노을', sky: 0xf97316, fog: 0xfb923c, sun: 0xff9e5e, sunI: 2.0, hemiI: 0.65, pos: [-380, 95, 160], headI: 18 },
+  { label: '🌙 야경', sky: 0x090e1a, fog: 0x0d1528, sun: 0x60a5fa, sunI: 0.45, hemiI: 0.35, pos: [120, 260, -180], headI: 65 },
+  { label: '🌤️ 아침', sky: 0xbae6fd, fog: 0xdbeafe, sun: 0xfffbeb, sunI: 1.9, hemiI: 0.95, pos: [350, 175, -140], headI: 0 },
+];
+let timeIdx = 0;
+function cycleTime() {
+  timeIdx = (timeIdx + 1) % TIMES.length;
+  const t = TIMES[timeIdx];
+  document.getElementById('btn-time').textContent = t.label;
+  scene.background.setHex(t.sky);
+  scene.fog.color.setHex(t.fog);
+  sunLight.color.setHex(t.sun);
+  sunLight.intensity = t.sunI;
+  hemiLight.intensity = t.hemiI;
+  carHeadlightL.intensity = t.headI;
+  carHeadlightR.intensity = t.headI;
+  showToast(`시간대 변경: ${t.label}`);
+}
+
+document.getElementById('btn-mode-drive').onclick = () => setMode('drive');
+document.getElementById('btn-mode-walk').onclick = () => setMode('walk');
+document.getElementById('btn-mode-fly').onclick = () => setMode('fly');
+document.getElementById('btn-time').onclick = cycleTime;
+document.getElementById('btn-toggle-tp').onclick = () => document.getElementById('teleport-panel').classList.toggle('collapsed');
+document.getElementById('btn-floor').onclick = () => jumpHanbomFloor((currentFloor % 5) + 1);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.code;
+  keys[k] = true;
+  if (k === 'KeyF') setMode(mode === 'drive' ? 'walk' : 'drive');
+  else if (k === 'KeyG') setMode(mode === 'fly' ? 'drive' : 'fly');
+  else if (k === 'KeyM') document.getElementById('teleport-panel').classList.toggle('collapsed');
+  else if (k === 'KeyT') cycleTime();
+  else if (k >= 'Digit1' && k <= 'Digit5') jumpHanbomFloor(Number(k.slice(5)));
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+let dragging = false, lx = 0, ly = 0;
+renderer.domElement.addEventListener('mousedown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', (e) => {
+  if (!dragging && document.pointerLockElement !== renderer.domElement) return;
+  const dx = document.pointerLockElement === renderer.domElement ? e.movementX : (e.clientX - lx);
+  const dy = document.pointerLockElement === renderer.domElement ? e.movementY : (e.clientY - ly);
+  lx = e.clientX; ly = e.clientY;
+  yaw -= dx * 0.0032;
+  pitch = Math.max(-1.42, Math.min(1.35, pitch - dy * 0.0028));
+});
+renderer.domElement.addEventListener('dblclick', () => {
+  if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
+});
+
+// =========================================================================
+// 7. GTA CIRCULAR RADAR MINIMAP & LIVE DISTRICT DETECTOR
+// =========================================================================
+const mmCanvas = document.getElementById('minimap');
+const mmCtx = mmCanvas.getContext('2d');
+
+function updateZoneBanner(tx, tz, ty) {
+  const bx = tx, by = -tz;
+  let title = '수원시 권선구', sub = '경기도 수원특례시';
+  if (Math.abs(bx) < 88 && Math.abs(by) < 76) {
+    const fl = Math.max(1, Math.min(5, Math.floor((ty + 0.5) / 3.6) + 1));
+    title = `한봄고등학교 (${fl}F)`;
+    sub = '경기도 수원시 권선구 호매실로 46-93 · 100% BIM';
+  } else if (Math.hypot(bx - 4082, by - 2550) < 1100) {
+    title = '수원화성 · 화성행궁 (팔달구)'; sub = 'UNESCO 세계문화유산 · 팔달문·장안문·창룡문';
+  } else if (Math.hypot(bx - 2740, by - 740) < 850) {
+    title = '수원역 중심상권 (팔달구)'; sub = '경부선 · 수인분당선 · AK플라자';
+  } else if (Math.hypot(bx - 6160, by - 2970) < 750) {
+    title = '수원월드컵경기장 빅버드 (팔달구)'; sub = '우만동 · 아주대학교 인접';
+  } else if (Math.hypot(bx - 8150, by - 2900) < 1700) {
+    title = '광교신도시 · 광교호수공원 (영통구)'; sub = '경기도청 · 갤러리아 광교 · 광교산';
+  } else if (Math.hypot(bx - 7450, by + 250) < 1400) {
+    title = '삼성디지털시티 · 영통구'; sub = '매탄동 · 원천동 · 망포동';
+  } else if (by > 3500) {
+    title = '수원시 장안구'; sub = '정자동 · 조원동 KT위즈파크 · 광교산';
+  } else if (bx > 2000 && by > 400) {
+    title = '수원시 팔달구'; sub = '인계동 · 화서동 · 수원화성';
+  } else if (bx > 5600) {
+    title = '수원시 영통구'; sub = '영통동 · 매탄동 · 광교';
+  } else {
+    title = '수원시 권선구 (탑동 · 호매실 · 고색)'; sub = '권선구청 · 한봄고등학교 · 황구지천';
+  }
+  document.getElementById('zone-title').textContent = title;
+  document.getElementById('zone-sub').textContent = sub;
+}
+
+function drawMinimap(px, pz, pYaw) {
+  const W = mmCanvas.width, H = mmCanvas.height, cx = W / 2, cy = H / 2;
+  const scale = mode === 'fly' ? 0.025 : (mode === 'drive' ? 0.10 : 0.42);
+  mmCtx.fillStyle = '#0c1626';
+  mmCtx.fillRect(0, 0, W, H);
+
+  mmCtx.save();
+  mmCtx.translate(cx, cy);
+  mmCtx.rotate(pYaw);
+
+  // Draw real Suwon roads on radar
+  mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+  mmCtx.lineWidth = mode === 'fly' ? 1.2 : 2.4;
+  mmCtx.beginPath();
+  for (let r_i = 0; r_i < roadPolylines.length; r_i++) {
+    const r = roadPolylines[r_i];
+    if (mode === 'fly' && !r.c) continue;
+    const pts = r.p;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx0 = (pts[i][0] - px) * scale;
+      const dz0 = (-pts[i][1] - pz) * scale;
+      if (Math.abs(dx0) > W && Math.abs(dz0) > H) continue;
+      mmCtx.moveTo(dx0, dz0);
+      mmCtx.lineTo((pts[i + 1][0] - px) * scale, (-pts[i + 1][1] - pz) * scale);
+    }
+  }
+  mmCtx.stroke();
+
+  // Hanbom High School glowing campus footprint on radar!
+  mmCtx.fillStyle = 'rgba(34, 197, 94, 0.55)';
+  mmCtx.strokeStyle = '#facc15';
+  mmCtx.lineWidth = 2;
+  const hbx = (0 - px) * scale, hbz = (0 - pz) * scale;
+  mmCtx.fillRect(hbx - 65 * scale, hbz - 55 * scale, 130 * scale, 110 * scale);
+  mmCtx.strokeRect(hbx - 65 * scale, hbz - 55 * scale, 130 * scale, 110 * scale);
+
+  // Key Landmark blips
+  const blips = [
+    [0, 0, '#facc15', 'H'],
+    [2740, -740, '#38bdf8', '역'],
+    [4082, -2513, '#f97316', '성'],
+    [6160, -2970, '#22c55e', '⚽'],
+    [8150, -2900, '#a855f7', '광'],
+    [7450, 250, '#60a5fa', 'S'],
+  ];
+  mmCtx.font = 'bold 11px sans-serif';
+  mmCtx.textAlign = 'center';
+  for (const [lx, lz, col, lbl] of blips) {
+    const sx = (lx - px) * scale, sz = (lz - pz) * scale;
+    const d = Math.hypot(sx, sz);
+    const rx = d > 88 ? (sx / d) * 88 : sx;
+    const rz = d > 88 ? (sz / d) * 88 : sz;
+    mmCtx.fillStyle = col;
+    mmCtx.beginPath(); mmCtx.arc(rx, rz, 7, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.fillStyle = '#090d16';
+    mmCtx.fillText(lbl, rx, rz + 4);
+  }
+  mmCtx.restore();
+
+  // Player GTA arrow at center
+  mmCtx.fillStyle = '#facc15';
+  mmCtx.beginPath();
+  mmCtx.moveTo(cx, cy - 9);
+  mmCtx.lineTo(cx + 6, cy + 7);
+  mmCtx.lineTo(cx, cy + 3);
+  mmCtx.lineTo(cx - 6, cy + 7);
+  mmCtx.closePath();
+  mmCtx.fill();
+}
+
+// =========================================================================
+// 8. MAIN 60FPS GAME LOOP
+// =========================================================================
+const clock = new THREE.Clock();
+let fpsAcc = 0, fpsFrames = 0, frameCount = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  frameCount++;
+
+  // Update AI Suwon Traffic
+  for (const v of aiVehicles) {
+    const pA = v.pts[v.seg];
+    const nextSeg = v.seg + v.dir;
+    if (nextSeg < 0 || nextSeg >= v.pts.length) {
+      v.dir *= -1;
+      continue;
+    }
+    const pB = v.pts[nextSeg];
+    const dx = pB[0] - pA[0], dy = pB[1] - pA[1], dz = pB[2] - pA[2];
+    const L = Math.max(0.5, Math.hypot(dx, dy));
+    v.t += (v.speed * dt) / L;
+    if (v.t >= 1) { v.t = 0; v.seg = nextSeg; continue; }
+    const x = pA[0] + dx * v.t, y = pA[1] + dy * v.t, z = pA[2] + dz * v.t;
+    v.mesh.position.set(x, z + 0.28, -y);
+    v.mesh.rotation.y = Math.atan2(dx, dy) + Math.PI;
+  }
+
+  let speedKmh = 0, activePos = playerPos, activeYaw = yaw;
+
+  if (mode === 'drive') {
+    const accel = (keys['KeyW'] || keys['ArrowUp']) ? 1 : ((keys['KeyS'] || keys['ArrowDown']) ? -1 : 0);
+    const steer = (keys['KeyA'] || keys['ArrowLeft']) ? 1 : ((keys['KeyD'] || keys['ArrowRight']) ? -1 : 0);
+    const turbo = keys['ShiftLeft'] || keys['ShiftRight'];
+    const brake = keys['Space'];
+
+    const maxSpd = turbo ? 58 : 34; // up to ~210 km/h GTA sports car!
+    if (accel > 0) carSpeed = Math.min(maxSpd, carSpeed + (turbo ? 32 : 20) * dt);
+    else if (accel < 0) carSpeed = Math.max(-14, carSpeed - 22 * dt);
+    else carSpeed *= Math.pow(0.28, dt);
+    if (brake) carSpeed *= Math.pow(0.05, dt);
+
+    if (Math.abs(carSpeed) > 0.4) {
+      const turnRate = (brake ? 2.6 : 1.75) * (carSpeed > 0 ? 1 : -1) * Math.min(1, Math.abs(carSpeed) / 7);
+      carYaw += steer * turnRate * dt;
+    }
+    playerCar.position.x -= Math.sin(carYaw) * carSpeed * dt;
+    playerCar.position.z -= Math.cos(carYaw) * carSpeed * dt;
+    const gy = sampleGroundY(playerCar.position.x, playerCar.position.z);
+    playerCar.position.y += (Math.max(0.02, gy + 0.22) - playerCar.position.y) * Math.min(1, dt * 12);
+    playerCar.rotation.y = carYaw;
+
+    // Smooth GTA chase camera behind car
+    if (!dragging) yaw += (carYaw - yaw) * Math.min(1, dt * 4.5);
+    const camDist = 9.2 + Math.abs(carSpeed) * 0.08;
+    const camTarget = playerCar.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+    camera.position.set(
+      camTarget.x + Math.sin(yaw) * camDist * Math.cos(pitch),
+      Math.max(gy + 1.2, camTarget.y - Math.sin(pitch) * camDist + 1.6),
+      camTarget.z + Math.cos(yaw) * camDist * Math.cos(pitch)
+    );
+    camera.lookAt(camTarget);
+    speedKmh = Math.abs(carSpeed) * 3.6;
+    activePos = playerCar.position;
+    activeYaw = carYaw;
+  } else if (mode === 'walk') {
+    const spd = (keys['ShiftLeft'] || keys['ShiftRight']) ? 10.5 : 4.8;
+    const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const move = new THREE.Vector3();
+    if (keys['KeyW'] || keys['ArrowUp']) move.add(fwd);
+    if (keys['KeyS'] || keys['ArrowDown']) move.sub(fwd);
+    if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+    if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+    if (move.lengthSq() > 0) {
+      move.normalize().multiplyScalar(spd * dt);
+      playerPos.add(move);
+      speedKmh = spd * 3.6;
+    }
+    // Smooth vertical stair/elevation navigation via Q/E or Space/C
+    if (keys['Space'] || keys['KeyE']) playerPos.y += 4.2 * dt;
+    if (keys['KeyC'] || keys['KeyQ']) playerPos.y -= 4.2 * dt;
+    const gy = sampleGroundY(playerPos.x, playerPos.z);
+    if (playerPos.y < gy + 1.65) playerPos.y = gy + 1.65;
+
+    camera.position.copy(playerPos);
+    const lookDir = new THREE.Vector3(
+      -Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      -Math.cos(yaw) * Math.cos(pitch)
+    );
+    camera.lookAt(playerPos.clone().add(lookDir));
+    indoorLight.position.copy(playerPos).add(new THREE.Vector3(0, 1.1, 0));
+    activePos = playerPos;
+    activeYaw = yaw;
+  } else {
+    // GTA Helicopter / Drone Fly Mode across all 16km of Suwon-si!
+    const spd = (keys['ShiftLeft'] || keys['ShiftRight']) ? 220 : 85;
+    const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const move = new THREE.Vector3();
+    if (keys['KeyW'] || keys['ArrowUp']) move.add(fwd);
+    if (keys['KeyS'] || keys['ArrowDown']) move.sub(fwd);
+    if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+    if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+    if (keys['Space'] || keys['KeyE']) move.y += 1;
+    if (keys['KeyC'] || keys['KeyQ']) move.y -= 1;
+    if (move.lengthSq() > 0) {
+      move.normalize().multiplyScalar(spd * dt);
+      playerPos.add(move);
+      speedKmh = spd * 3.6;
+    }
+    const gy = sampleGroundY(playerPos.x, playerPos.z);
+    if (playerPos.y < gy + 3.0) playerPos.y = gy + 3.0;
+    camera.position.copy(playerPos);
+    const lookDir = new THREE.Vector3(
+      -Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      -Math.cos(yaw) * Math.cos(pitch)
+    );
+    camera.lookAt(playerPos.clone().add(lookDir));
+    activePos = playerPos;
+    activeYaw = yaw;
+  }
+
+  // Keep directional shadow frustum centered near Hanbom/player
+  const t = TIMES[timeIdx];
+  sunLight.position.set(activePos.x + t.pos[0], activePos.y + t.pos[1], activePos.z + t.pos[2]);
+  sunLight.target.position.set(activePos.x, activePos.y, activePos.z);
+
+  // HUD & Radar updates
+  document.getElementById('speed-val').textContent = Math.round(speedKmh);
+  document.getElementById('alt-val').textContent = Math.round(activePos.y);
+  if (frameCount % 3 === 0) drawMinimap(activePos.x, activePos.z, activeYaw);
+  if (frameCount % 20 === 0) updateZoneBanner(activePos.x, activePos.z, activePos.y);
+
+  fpsAcc += dt; fpsFrames++;
+  if (fpsAcc >= 0.5) {
+    document.getElementById('fps-val').textContent = Math.round(fpsFrames / fpsAcc);
+    fpsAcc = 0; fpsFrames = 0;
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+loadWorld().catch((err) => {
+  document.getElementById('loader-status').textContent = 'Load Error: ' + err.message;
+  console.error(err);
+});
+animate();
+</script>
+</body>
+</html>

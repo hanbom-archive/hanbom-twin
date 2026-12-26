@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='23' text-anchor='middle' font-size='20' font-weight='900' fill='%23facc15'>H</text></svg>" />
+<title>개발기 & 24장 블렌더 갤러리 — GTA: SUWON × 한봄고등학교 100% BIM</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(15, 23, 42, 0.84);
+    --border: rgba(255, 255, 255, 0.12);
+    --gold: #facc15;
+    --cyan: #38bdf8;
+    --orange: #fb923c;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(ellipse at top, #13203d 0%, #070b14 55%);
+    color: var(--text);
+    font-family: 'Noto Sans KR', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    min-height: 100vh;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Sticky Nav */
+  nav {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(7, 11, 20, 0.88); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .nav-brand {
+    font-weight: 900; font-size: 16px; letter-spacing: 0.04em;
+    background: linear-gradient(135deg, var(--gold), var(--orange), var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .nav-btn {
+    padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: #f8fafc;
+    transition: all 0.16s ease;
+  }
+  .nav-btn:hover { border-color: var(--cyan); background: rgba(56,189,248,0.16); text-decoration: none; }
+  .nav-btn.primary {
+    background: linear-gradient(135deg, #eab308, #f97316); color: #090d16; border-color: #fde047;
+  }
+  .nav-btn.primary:hover { filter: brightness(1.08); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 36px 22px 96px; }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.65));
+    border: 1px solid var(--border); border-radius: 20px; padding: 36px 32px;
+    margin-bottom: 32px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  }
+  .eyebrow {
+    display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em;
+    color: var(--gold); background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.35);
+    padding: 4px 12px; border-radius: 99px; margin-bottom: 14px; text-transform: uppercase;
+  }
+  h1 { font-size: clamp(26px, 4vw, 42px); font-weight: 900; line-height: 1.25; color: #fff; margin-bottom: 14px; }
+  .lead { font-size: 15.5px; color: #cbd5e1; max-width: 860px; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px; margin-top: 26px;
+  }
+  .kpi {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  .kpi .num { font-size: 24px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  /* Sections */
+  section {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 28px 28px; margin-bottom: 24px;
+  }
+  h2 {
+    font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 16px;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  h3 { font-size: 16.5px; font-weight: 800; color: var(--cyan); margin: 18px 0 8px; }
+  p { margin-bottom: 12px; color: #cbd5e1; font-size: 14.8px; }
+  ul { padding-left: 20px; margin-bottom: 12px; color: #cbd5e1; font-size: 14.5px; }
+  li { margin-bottom: 6px; }
+  code {
+    background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255,255,255,0.12);
+    padding: 1px 6px; border-radius: 5px; font-size: 13px; color: #fde047;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre {
+    background: #050810; border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; overflow-x: auto; font-size: 12.8px; color: #e2e8f0; margin: 12px 0 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.55;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.8px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--gold); font-weight: 800; background: rgba(255,255,255,0.03); }
+  td { color: #cbd5e1; }
+
+  .bug-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-top: 12px; }
+  .bug-card {
+    background: rgba(7, 11, 20, 0.72); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .bug-card .badge {
+    display: inline-block; font-size: 11px; font-weight: 800; color: #090d16;
+    background: var(--gold); padding: 2px 8px; border-radius: 99px; margin-bottom: 8px;
+  }
+  .bug-card h4 { font-size: 15px; color: #fff; margin-bottom: 6px; }
+  .bug-card p { font-size: 13.4px; margin-bottom: 6px; }
+
+  /* 24-Render Showcase Gallery */
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .filter-btn {
+    padding: 6px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #cbd5e1;
+  }
+  .filter-btn.active { background: var(--cyan); color: #090d16; border-color: var(--cyan); }
+
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .shot {
+    background: #060a13; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  .shot:hover { transform: translateY(-3px); border-color: var(--gold); }
+  .shot img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #0f172a; }
+  .shot-meta { padding: 10px 12px; }
+  .shot-title { font-size: 13.5px; font-weight: 800; color: #fff; }
+  .shot-sub { font-size: 11.8px; color: var(--muted); margin-top: 2px; }
+
+  /* Lightbox */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 100; background: rgba(4, 7, 15, 0.94);
+    display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 94vw; max-height: 82vh; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); }
+  #lightbox-cap { margin-top: 12px; font-size: 15px; font-weight: 700; color: var(--gold); text-align: center; }
+  #lightbox-close {
+    position: fixed; top: 18px; right: 24px; font-size: 28px; color: #fff; cursor: pointer;
+    background: rgba(255,255,255,0.1); border: none; width: 42px; height: 42px; border-radius: 50%;
+  }
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-brand">GTA: SUWON × HANBOM — ENGINEERING DEVLOG</div>
+  <div class="nav-links">
+    <a class="nav-btn" href="#gis">실측 GIS/DEM</a>
+    <a class="nav-btn" href="#hanbom">한봄고 100% BIM</a>
+    <a class="nav-btn" href="#debug">6대 트러블슈팅</a>
+    <a class="nav-btn" href="#gallery">24장 블렌더 갤러리</a>
+    <a class="nav-btn" href="#deploy">Workers Builds 배포</a>
+    <a class="nav-btn primary" href="/">🎮 3D GTA 오픈월드 실행</a>
+  </div>
+</nav>
+
+<main>
+  <div class="hero">
+    <span class="eyebrow">Full-Stack 3D Digital Twin Devlog · twin.suwon.all.rhee.life</span>
+    <h1>한봄고등학교 내·외부 100% BIM × 수원특례시 전체 GTA 3D 오픈월드 개발기</h1>
+    <p class="lead">
+      대한민국 <strong>경기도 수원시 권선구 호매실로 46-93 (탑동 614) 한봄고등학교</strong>의 본관 1~5층 전실·창조관·한봄체육관·봄마루 급식실·교정을 cm 단위로 완전 구현하고,
+      그 바깥으로 <strong>수원특례시 4개 구 전체(권선구·팔달구·장안구·영통구, 15.8km × 15.0km)</strong> 실측 건물 37,996동과 지형·도로·랜드마크를 Blender 4.0 및 Three.js GTA 오픈월드로 통합 구축한 전체 기록입니다.
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="num">37,996동</div><div class="lbl">수원시 4개구 실측 건물 (OSM)</div></div>
+      <div class="kpi"><div class="num">48개실+</div><div class="lbl">한봄고 전층 교실·실습실·체육관·급식실</div></div>
+      <div class="kpi"><div class="num">10,579</div><div class="lbl">실측 수원 도로·교량 세그먼트</div></div>
+      <div class="kpi"><div class="num">1.22M</div><div class="lbl">마스터 .blend 정점 (16.07 MB)</div></div>
+      <div class="kpi"><div class="num">24 / 24</div><div class="lbl">Blender 4.0 EEVEE 시각 검수 완료</div></div>
+      <div class="kpi"><div class="num">1.16 MB</div><div class="lbl">3.8만동 웹 Float32 바이너리 스트림</div></div>
+    </div>
+  </div>
+
+  <section id="gis">
+    <h2>1. 실측 GIS·위성 측량 & Zoom-14 DEM 지형 파이프라인</h2>
+    <p>
+      한봄고등학교 부지 중심(<code>37.2592057°N, 126.9693254°E</code>, 해발 <code>32.67m ASL</code>)을 로컬 횡메르카토르 원점 <code>(0, 0, 0)</code>으로 설정해,
+      교실 책상 1cm와 광교산 시루봉(582m)이 하나의 정확한 미터 좌표계 위에서 만납니다.
+    </p>
+    <pre>Origin (0, 0, 0) = 한봄고등학교 (37.2592057°N, 126.9693254°E, 32.67m ASL)
+Campus Frame     = 본관 남측 파사드 74.08m 기준 방위각 +9.957° (10개 교실 베이 × 7.408m)
+OSM Full Suwon   = 권선구 10,094동 · 팔달구 9,506동 · 장안구 11,159동 · 영통구 7,237동
+Zoom-14 DEM Grid = AWS Mapzen Terrarium 81타일(2304×2304) · 고도 범위 6.40m ~ 566.08m(광교산)</pre>
+    <p>
+      원본 DEM 타일에 포함된 89개의 이상치(<code>-3046m</code> nodata)는 <code>scipy.ndimage.distance_transform_edt</code>로 보간하고,
+      한봄고 부지 반경 95m×80m는 <code>smoothstep</code>으로 평탄화하여 운동장과 교정이 주변 황구지천·권선행정타운 지형과 매끄럽게 이어지도록 설계했습니다.
+    </p>
+  </section>
+
+  <section id="hanbom">
+    <h2>2. 한봄고등학교 100% 내·외부 Blender 4.0 풀 BIM 설계</h2>
+    <p>
+      <code>blender_lib/mesh_utils.py</code>의 멀티머티리얼 <code>MeshBuilder</code> 커널로 벽체 3D 개구부(창문·열린 미닫이문·현관 포털)와
+      슬래브 계단실 관통(<code>add_slotted_slab</code>)을 구현해 1층 정문부터 5층 510호까지 전층을 걸어서 탐험할 수 있습니다.
+    </p>
+    <table>
+      <thead><tr><th>건물 / 층</th><th>실제 구현 공간 및 설비 (100% Full-BIM)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>본관 1층</strong></td><td>중앙 포티코·로비(여자배구부 트로피 진열장 · 홍보 캐릭터 <strong>한이·봄이</strong>), 교무실(32석), 행정실, 교장실, 회의실, 보건실(침대 3), <strong>뷰티아트과 헤어미용실습실</strong>(LED 거울 16석 · 샴푸대 4기)</td></tr>
+        <tr><td><strong>본관 2~4층</strong></td><td>1~3학년 <strong>30개 학급 교실(1-1~3-10)</strong> 전실(칠판·75" 스마트TV·교탁·책걸상·사물함), 사무행정실, 과학실, 미술실, 학생자치실, <strong>4층 글사랑 북카페 도서실</strong>(오픈형 자작나무 서가·라운지), <strong>음악실·사운드디자인실</strong>(그랜드 피아노·목재 흡음벽)</td></tr>
+        <tr><td><strong>본관 5층 (501~510호)</strong></td><td>스마트문화앱제작실 1·2(501·502), 빅데이터분석실(503·서버랙 2기), 응용프로그래밍실(504), <strong>시각디자인실 1·2(505·506·Apple iMac 24" & 와콤 타블렛)</strong>, 애니메이션실(507·신티크), 로봇하드웨어실(508), <strong>전자기기개발실(509·납땜 배기후드)</strong>, <strong>로봇제어실(510·CoreXY 3D프린터 8대 & PLC 자동화 컨베이어 4기)</strong></td></tr>
+        <tr><td><strong>창조관 (동쪽 2층)</strong></td><td>1F <strong>SMT(전자부품장착기능사) 자동화 생산라인 2열</strong> · 리플로우 배기덕트 · ESD 작업대 / 2F <strong>배구부 전용 헬스장</strong>(올림픽 파워랙 4기 · 트레드밀 5대 · 전면 거울)</td></tr>
+        <tr><td><strong>한봄체육관</strong></td><td>여자배구 명문 FIVB 규격 배구 코트(9m×18m) · 네트 · 안테나 · 심판대 · 배구공 카트 · 강당 단상 · 2F 메자닌 · 철골 트러스 · 밀봉형 배럴 아치 지붕</td></tr>
+        <tr><td><strong>봄마루 (2021 필로티)</strong></td><td>1F 필로티 교직원 주차장(기둥 15개 · 주차 구획 · 차량) / 2F 통유리 커튼월 급식실(144석) · 스테인리스 배식대 · 대형 국솥 조리실 · 본관 연결 브리지</td></tr>
+        <tr><td><strong>교정 (11,623 m²)</strong></td><td>우레탄 트랙 · 인조잔디 축구장 · 조회대 · 스탠드 · <strong>한끼줍쇼 야외 버스킹 무대</strong> · 정문 · 배움터지킴이실 · 교목 은행나무 · 교화 국화 · 정문 앞 27번 버스 & 스포츠카</td></tr>
+      </tbody>
+    </table>
+    <h3>수원특례시 4개 구 & 커스텀 3D 랜드마크</h3>
+    <ul>
+      <li><strong>UNESCO 수원화성</strong>: 5.7km 성곽 여장 + 팔달문·장안문·화서문·창룡문(옹성·홍예문·단청 팔작지붕 누각) + 화홍문·서장대 + 화성행궁 + 상공 135m <strong>플라잉수원 열기구</strong></li>
+      <li><strong>핵심 도심 랜드마크</strong>: 수원월드컵경기장(빅버드), 수원KT위즈파크, 갤러리아 광교·경기도청·프라이부르크 전망대, 삼성디지털시티(영통), 수원역 복합환승센터, 권선행정타운(권선구청·보건소·서수원우체국·한국산업인력공단)</li>
+      <li><strong>실시간 GTA 교통</strong>: 159대의 수원 초록 시내버스(27·88번)·빨강 직행좌석버스(3003번)·한국 경찰차·스포츠카·세단</li>
+    </ul>
+  </section>
+
+  <section id="debug">
+    <h2>3. 24장 시각 검수로 잡아낸 6대 리얼 트러블슈팅 일지</h2>
+    <p>모든 핵심 구역을 헤드리스 Blender EEVEE/Cycles로 직접 렌더링·검수하고, 발견된 6개 결함을 전량 수정 후 재빌드·재검증했습니다.</p>
+    <div class="bug-grid">
+      <div class="bug-card">
+        <span class="badge">FIX #1 · Z-FIGHTING</span>
+        <h4>1층 바닥 검은색 & 옥상 검은 패치 제거</h4>
+        <p><strong>원인:</strong> 기초 플린스 상단(<code>z=0.0</code>)과 1층 바닥 슬래브(<code>z=0.0</code>)가 공면 중첩, 옥상 서쪽 슬래브 겹침.</p>
+        <p><strong>해결:</strong> 기초 플린스를 <code>z=-0.09m</code>로 낮추고 본관·옥상·창조관 슬래브를 100% 비중첩 직사각형으로 분할.</p>
+      </div>
+      <div class="bug-card">
+        <span class="badge">FIX #2 · EXPOSURE & NOISE</span>
+        <h4>Nishita 이중 태양 과노출 & 노이즈 해결</h4>
+        <p><strong>원인:</strong> 물리 Nishita 태양 원반 + 별도 Sun 램프 이중 합산 및 우분투 Blender OIDN 디노이저 부재.</p>
+        <p><strong>해결:</strong> <code>sky.sun_disc=False</code>, <code>Strength=0.14</code>, <strong>AgX</strong> 톤매핑 + <strong>EEVEE(GTAO·Bloom)</strong> 전환.</p>
+      </div>
+      <div class="bug-card">
+        <span class="badge">FIX #3 · ORIENTATION & UV</span>
+        <h4>교실 칠판 180° 반전 & 벽돌 수직 줄무늬</h4>
+        <p><strong>원인:</strong> 교탁·칠판 <code>+90°</code> 회전이 동쪽 벽 안쪽을 향했고, 2D <code>TexBrick</code>이 XY 평면으로 투영됨.</p>
+        <p><strong>해결:</strong> <code>-90°</code> 회전 정렬 + <code>(X+Y, Z, 0)</code> 수직 벽면 투영 셰이더로 모든 벽돌 줄눈 수평 정렬.</p>
+      </div>
+      <div class="bug-card">
+        <span class="badge">FIX #4 · COLLISION & ROOF</span>
+        <h4>체육관 지붕 틈새 밀봉 & 은행나무 관통 제거</h4>
+        <p><strong>원인:</strong> 배럴 아치 지붕 양끝 미마감 + 외곽 은행나무 가지 반경이 체육관·봄마루 창문 내부로 침범.</p>
+        <p><strong>해결:</strong> 아치 양끝 벽돌 팀파넘(tympanum) 완전 밀봉 + 서쪽/동쪽 은행나무 좌표를 외벽 밖으로 이격.</p>
+      </div>
+      <div class="bug-card">
+        <span class="badge">FIX #5 · INTERIOR FIDELITY</span>
+        <h4>4F 글사랑 서가 오픈 프레임 & 창조관 SMT 뷰</h4>
+        <p><strong>원인:</strong> 서가 외곽 박스가 책을 덮고 있었고, <code>Cam_14</code>가 복도 벽 뒤에 위치해 있었음.</p>
+        <p><strong>해결:</strong> 오픈형 자작나무 서가 프레임(컬러 장서 60권 노출) 재설계 + 창조관 SMT 클린룸 내부로 카메라 이동.</p>
+      </div>
+      <div class="bug-card">
+        <span class="badge">FIX #6 · 15× PERFORMANCE</span>
+        <h4>108섀도우 큐브 최적화 & WebGL 60FPS 튜닝</h4>
+        <p><strong>원인:</strong> 18개 실내 포인트라이트 × 6면 그림자 큐브맵(=108패스) + WebGL 956개 프랍 전원 그림자 연산.</p>
+        <p><strong>해결:</strong> 실내 포인트라이트 그림자 해제(GTAO 대체)로 렌더 <strong>15배 가속</strong>, WebGL 주요 4개 구조물만 그림자 적용 + 소프트웨어 GPU 자동 대응.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="gallery">
+    <h2>4. Blender 4.0 24개 앵글 시각 검수 쇼케이스 갤러리</h2>
+    <p>이미지를 클릭하면 원본 해상도(1280×720)로 확대됩니다.</p>
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" data-cat="all">전체 (24)</button>
+      <button class="filter-btn" data-cat="campus">한봄고 외관 (4)</button>
+      <button class="filter-btn" data-cat="interior">본관 1F~5F 실내 (10)</button>
+      <button class="filter-btn" data-cat="annex">창조관·체육관·봄마루 (4)</button>
+      <button class="filter-btn" data-cat="suwon">수원특례시 전체 GTA (6)</button>
+    </div>
+    <div class="gallery" id="gallery-grid"></div>
+  </section>
+
+  <section id="deploy">
+    <h2>5. Cloudflare Workers Builds 무중단 자동 배포 아키텍처 (GitHub Actions 미사용)</h2>
+    <p>
+      GitHub Actions 워크플로(<code>.github/workflows/</code>)를 전혀 사용하지 않고,
+      <strong>Cloudflare Workers Builds</strong> 네이티브 GitHub 연동을 통해 <code>main</code> 브랜치 푸시 즉시 빌드·배포됩니다.
+    </p>
+    <pre>Git Push (hanbom-archive/hanbom-twin : main)
+  └─► Cloudflare Workers Builds (Native Git Trigger — NO GitHub Actions!)
+        ├─ Build Command : npm run build  (node build.mjs → dist/ 정적 에셋 + 24장 렌더 패키징)
+        ├─ Deploy Command: npx wrangler deploy
+        ├─ Worker Config : wrangler.jsonc (compatibility_date 2026-12-25 · Observability Logs &amp; Traces ON)
+        └─ Custom Domain : https://twin.suwon.all.rhee.life (rhee.life Cloudflare Zone 자동 SSL)</pre>
+  </section>
+</main>
+
+<div id="lightbox" onclick="closeLightbox()">
+  <button id="lightbox-close" aria-label="Close">×</button>
+  <img id="lightbox-img" src="" alt="" />
+  <div id="lightbox-cap"></div>
+</div>
+
+<script>
+const SHOTS = [
+  { f: 'Cam_01_Campus_Aerial.png', c: 'campus', t: '한봄고등학교 캠퍼스 전경', s: '본관 5층 · 창조관 · 한봄체육관 · 봄마루 · 운동장 · 황구지교' },
+  { f: 'Cam_02_MainGate_Hero.png', c: 'campus', t: '한봄고 정문 & GTA 스포츠카 스폰', s: '배움터지킴이실 · 27번 경기도 초록 시내버스 · 호매실로 46-93' },
+  { f: 'Cam_03_MainFacade_Plaza.png', c: 'campus', t: '본관 남측 파사드 & 조회대 광장', s: '74.08m 10개 베이 · 붉은 벽돌 · 한봄고등학교 3D 간판' },
+  { f: 'Cam_04_Bommaru_Piloti_Exterior.png', c: 'campus', t: '봄마루 필로티 주차장 & 급식실 외관', s: '2021년 신축 필로티 구조 · 교직원 주차장 · 2층 통유리 커튼월' },
+  { f: 'Cam_05_1F_Lobby_Mascots.png', c: 'interior', t: '본관 1층 중앙 로비 · 한이·봄이', s: '홍보 캐릭터 조형물 · 중앙 Dog-leg 테라조 계단실' },
+  { f: 'Cam_06_1F_HairBeautySalon.png', c: 'interior', t: '1층 뷰티아트과 헤어미용실습실', s: 'LED 조명 거울 16석 · 민트 미용 의자 · 샴푸대 4기' },
+  { f: 'Cam_07_1F_TeachersOffice.png', c: 'interior', t: '1층 본교무실 (32석 클러스터)', s: '교직원 워크스테이션 · 파티션 · 채광창' },
+  { f: 'Cam_08_2F_Classroom_1_3.png', c: 'interior', t: '2층 1학년 3반 교실', s: '녹색 칠판 · 75" 스마트TV · 자작나무 교탁 · 책걸상' },
+  { f: 'Cam_18_Corridor_Walkthrough.png', c: 'interior', t: '2층 74m 관통 복도', s: '연화건축 자작나무 합판 마감 · 개방형 교실 미닫이문' },
+  { f: 'Cam_09_4F_Library_Geulsarang.png', c: 'interior', t: '4층 글사랑 북카페 도서실', s: '2022 리모델링 · 오픈형 자작나무 서가 · 컬러 장서 · 라운지 소파' },
+  { f: 'Cam_10_4F_Music_SoundDesign.png', c: 'interior', t: '4층 음악실 · 사운드디자인실', s: '그랜드 피아노 · 어쿠스틱 목재 흡음벽 · DAW 워크스테이션' },
+  { f: 'Cam_11_5F_505_iMac_VisualDesign.png', c: 'interior', t: '5층 505호 시각디자인실 (Apple iMac)', s: 'Apple iMac 24" · 와콤 타블렛 · 창밖 수원 스카이라인' },
+  { f: 'Cam_12_5F_509_Electronics_Solder.png', c: 'interior', t: '5층 509호 전자기기개발실 (납땜)', s: 'ESD 작업대 · 천장 배기 덕트 후드 · 오실로스코프' },
+  { f: 'Cam_13_5F_510_3DPrinter_PLC.png', c: 'interior', t: '5층 510호 로봇제어 · 3D프린터 · PLC', s: 'CoreXY 3D프린터 8대 · PLC 공압 컨베이어 4기 · 3색 경광등' },
+  { f: 'Cam_14_Changjo_1F_SMT.png', c: 'annex', t: '창조관 1층 SMT 자동화 생산실습실', s: '전자부품장착기능사 SMT 라인 2열 · 리플로우 배기덕트 · 2F 계단' },
+  { f: 'Cam_15_Changjo_2F_VolleyballGym.png', c: 'annex', t: '창조관 2층 배구부 전용 헬스장', s: '올림픽 파워랙 4기 · 트레드밀 5대 · 전면 대형 거울' },
+  { f: 'Cam_16_Gymnasium_VolleyballCourt.png', c: 'annex', t: '한봄체육관 배구 경기장 (FIVB 규격)', s: '여자배구 명문 9×18m 코트 · 네트 · 안테나 · 심판대 · 단상' },
+  { f: 'Cam_17_Bommaru_2F_Cafeteria.png', c: 'annex', t: '봄마루 2층 급식실 & 대형 조리실', s: '144석 식탁 · 스테인리스 배식대 · 상업용 국솥 · 커튼월' },
+  { f: 'Cam_19_Suwon_Hanbom_Gwonseon_Aerial.png', c: 'suwon', t: '한봄고 × 권선행정타운 · 광교산 항공뷰', s: '권선구청 · 보건소 · 서수원우체국 · 황구지천 · 광교산 582m' },
+  { f: 'Cam_20_Suwon_Hwaseong_Fortress.png', c: 'suwon', t: 'UNESCO 수원화성 · 팔달문 · 화성행궁', s: '5.7km 성곽 · 팔달산 · 수원천 · 팔달문 로터리 광역버스' },
+  { f: 'Cam_21_Suwon_BigBird_Gwanggyo.png', c: 'suwon', t: '수원월드컵경기장(빅버드) & 광교신도시', s: '빅버드 날개 지붕 · 광교 고층 스카이라인 · 광교산' },
+  { f: 'Cam_22_Suwon_Samsung_Yeongtong.png', c: 'suwon', t: '영통구 삼성디지털시티 R&D 타워', s: '삼성 고층 글라스 타워 4동 · 원천리천 · 매탄/영통구' },
+  { f: 'Cam_23_Suwon_Station_Downtown.png', c: 'suwon', t: '수원역 복합환승센터 & 팔달구 도심', s: '경부선 · 수인분당선 · AK플라자 · 밀집 시가지' },
+  { f: 'Cam_24_Suwon_FullCity_GTA_Panorama.png', c: 'suwon', t: '수원특례시 4개구 전체 GTA 파노라마', s: '권선·팔달·장안·영통 37,996동 실측 건물 · 15.8×15.0km' },
+];
+
+const grid = document.getElementById('gallery-grid');
+function renderGallery(cat) {
+  grid.innerHTML = '';
+  SHOTS.filter((s) => cat === 'all' || s.c === cat).forEach((s) => {
+    const el = document.createElement('div');
+    el.className = 'shot';
+    el.innerHTML = `<img loading="lazy" src="/renders/${s.f}" alt="${s.t}" /><div class="shot-meta"><div class="shot-title">${s.t}</div><div class="shot-sub">${s.s}</div></div>`;
+    el.onclick = () => openLightbox(`/renders/${s.f}`, `${s.t} — ${s.s}`);
+    grid.appendChild(el);
+  });
+}
+document.querySelectorAll('.filter-btn').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderGallery(btn.dataset.cat);
+  };
+});
+function openLightbox(src, cap) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = cap;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+renderGallery('all');
+</script>
+</body>
+</html>

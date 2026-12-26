@@ -1,0 +1,30 @@
+{
+  "blend_file": "/home/antigravity/hanbom-archive/hanbom-twin/output/blend/hanbom_high_school_complete.blend",
+  "blend_size_mb": 1.63,
+  "glb_file": "/home/antigravity/hanbom-archive/hanbom-twin/output/glb/hanbom_high_school_complete.glb",
+  "glb_size_mb": 8.08,
+  "total_objects": 1049,
+  "mesh_objects": 951,
+  "instanced_vertices": 466126,
+  "instanced_polygons": 125793,
+  "materials_count": 73,
+  "cameras_count": 18,
+  "build_time_sec": 3.04,
+  "campus_info": {
+    "buildings": [
+      "본관 (5F, 1F~5F 전층 구현)",
+      "창조관 (2F, SMT실습실·배구부헬스장)",
+      "한봄체육관 (배구코트·단상)",
+      "봄마루 (필로티주차장·2F급식실·조리실)"
+    ],
+    "classrooms_and_labs": 48,
+    "collections": [
+      "HB_01_MainBuilding_Arch",
+      "HB_02_MainBuilding_Interiors",
+      "HB_03_Changjogwan_SMT_Gym",
+      "HB_04_Gymnasium_Volleyball",
+      "HB_05_Bommaru_Cafeteria",
+      "HB_06_Campus_Grounds_Signage"
+    ]
+  }
+}

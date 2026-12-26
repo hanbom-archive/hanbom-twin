@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+dist/
+.wrangler/
+data/raw/dem_tiles/
+data/raw/*.osm.pbf
+data/processed/*.npz
+output/renders/test/
+*.blend1

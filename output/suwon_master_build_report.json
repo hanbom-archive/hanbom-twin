@@ -1,0 +1,45 @@
+{
+  "master_blend": "/home/antigravity/hanbom-archive/hanbom-twin/output/blend/suwon_gta_hanbom_master.blend",
+  "master_blend_size_mb": 16.07,
+  "total_objects": 1254,
+  "mesh_objects": 1118,
+  "total_vertices": 1219061,
+  "total_polygons": 508260,
+  "materials_count": 73,
+  "cameras_count": 24,
+  "build_time_sec": 4.4,
+  "hanbom_stats": {
+    "buildings": [
+      "본관 (5F, 1F~5F 전층 구현)",
+      "창조관 (2F, SMT실습실·배구부헬스장)",
+      "한봄체육관 (배구코트·단상)",
+      "봄마루 (필로티주차장·2F급식실·조리실)"
+    ],
+    "classrooms_and_labs": 48,
+    "collections": [
+      "HB_01_MainBuilding_Arch",
+      "HB_02_MainBuilding_Interiors",
+      "HB_03_Changjogwan_SMT_Gym",
+      "HB_04_Gymnasium_Volleyball",
+      "HB_05_Bommaru_Cafeteria",
+      "HB_06_Campus_Grounds_Signage"
+    ]
+  },
+  "suwon_stats": {
+    "terrain_km": "15.8km x 15.0km (Zoom-14 Terrarium DEM)",
+    "buildings_built_by_district": {
+      "권선구": 10094,
+      "팔달구": 9506,
+      "장안구": 11159,
+      "영통구": 7237
+    },
+    "buildings_total": 37996,
+    "road_segments": 10579,
+    "railway_lines": 178,
+    "stations": 16,
+    "water_polygons": 80,
+    "waterways": 89,
+    "parks_and_green": 904,
+    "gta_traffic_vehicles": 159
+  }
+}
